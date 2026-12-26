@@ -7,7 +7,8 @@ import Version from 'src/Version';
 // Example API Request
 // http://localhost:3000/api/rollSeed
 
-const [LATEST_VERSION] = Object.keys(Version.Enum);
+// versions are listed oldest to newest
+const LATEST_VERSION = Object.keys(Version.Enum).pop();
 
 export default async function roll_seed(req, res) {
   try {
