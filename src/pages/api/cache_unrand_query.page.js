@@ -63,17 +63,15 @@ export default async function handler(req, res) {
     } else {
       stopwatch.record('stale_cache_entry');
 
-      // perform queries for set of oldest (stale) cache entries
-      report.stale_cache_entry = await GQL_CacheUnrandOldest.run({ window_size: 1 });
+      // build window from oldest (stale) cache entries
+      // only unrands we know, the cache can have others (e.g. added by a newer version of the site)
+      const unrand_key_list = Unrands.Metadata.map((unrand) => unrand.id);
+      report.stale_cache_list = await GQL_CacheUnrandOldest.run({ window_size, unrand_key_list });
 
       stopwatch.record('fetch stale cache rows');
 
-      // build window from most stale unrand cache entry
-      const stale_unrand = Unrands.ById[report.stale_cache_entry.unrand_key];
-      for (let i = 0; i < window_size; i++) {
-        const wrapped_index = (i + stale_unrand.i) % Unrands.List.length;
-        const unrand = Unrands.Metadata[wrapped_index];
-        report.update_list.push(unrand.id);
+      for (const cache_entry of report.stale_cache_list) {
+        report.update_list.push(cache_entry.unrand_key);
       }
     }
 
@@ -136,18 +134,18 @@ const GQL_AllCacheKeySet = serverQuery(
 
 const GQL_CacheUnrandOldest = serverQuery(
   gql`
-    query CacheUnrandOldest($window_size: Int!) {
-      dcsseeds_scrapePlayers_unrand_cache(limit: $window_size, order_by: { updated_at: asc }) {
+    query CacheUnrandOldest($window_size: Int!, $unrand_key_list: [String!]!) {
+      dcsseeds_scrapePlayers_unrand_cache(
+        limit: $window_size
+        order_by: { updated_at: asc }
+        where: { unrand_key: { _in: $unrand_key_list } }
+      ) {
         unrand_key
         updated_at
       }
     }
   `,
-  (data) => {
-    const cache_list = data.dcsseeds_scrapePlayers_unrand_cache;
-    const [oldest_entry] = cache_list;
-    return oldest_entry;
-  },
+  (data) => data.dcsseeds_scrapePlayers_unrand_cache,
 );
 
 const GQL_CacheUnrandResultList = serverQuery(gql`
