@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 2026-12-26
+
+### Scraper saves one game at a time
+
+After deploying `0.35` the 12 players with stuck games were all scraped in the same run and tried to save at once.
+Games share rows (e.g. branch, level) so the saves blocked each other, 2 failed (at least one with `deadlock detected`) and 9 players hit the 8s cutoff in `scrapePlayers.js`.
+Nothing is lost when this happens, a save is all or nothing and the game is tried again when the player is next in the queue.
+
+- fetch and parse games in parallel, but save one at a time with `SerialQueue`
+- cutoff is 20s instead of 8s, it must stay below the 30s `timeout_seconds` of the `dcsseeds_scrapePlayers` cron trigger in Hasura
+- running out of time before a save is not logged as an error
+
+Tested with the same 18 games on a local copy of the database schema, with the CPU limited to be slow
+
+|     | games handled | deadlocks | players cut off | time  |
+| --- | ------------- | --------- | --------------- | ----- |
+| old | 7             | 2         | 7               | 16.7s |
+| new | 18            | 0         | 0               | 12.9s |
+
+With an even slower database it stops at the cutoff, replies in 25s and the next run saves the rest, with the same items.
+
+**Be careful** running `hasura` commands from `mono`, `config.yaml` points at the live database. Pass `--endpoint` to use a local one.
+
 ## 2026-12-25
 
 ### Search results out of date
@@ -123,11 +146,13 @@ In `mono`, `.github/actions/hasura-database-backup` and `databases/magic-graphql
 - match branch names exactly, `Gulch` was not recognized and games that visited it failed to parse
 - morgues with an unknown branch save the items they can and are retried, instead of being skipped
 - `vercel.json` turns on Fluid Compute and lets the two cron jobs run for 60s instead of 10s
+- deployed at 23:41 PST, 16 new artefacts in search (135 total) and games that visited `Gulch` are saved
+- stuck games were taking 12 of the 15 spots in every scraper run, now they go to the back of the queue so every player is checked about every 2.5 hours instead of 11
 
 ### Next steps
 
-- [ ] confirm the next nightly backup has `migrations.sql` and `CREATE EXTENSION` in `schema.sql`
-- [ ] deploy `0.35`, then confirm the 60s limit is live, new artefacts are in search and games keep saving
+- [x] confirm backup has `migrations.sql` and `CREATE EXTENSION` in `schema.sql`, ran it by hand
+- [x] deploy `0.35`, then confirm the 60s limit is live, new artefacts are in search and games keep saving
 - [ ] resize the droplet to 2GB, $12 instead of $6 per month
 - [ ] alert when search has not refreshed or server memory is high
 
