@@ -97,6 +97,14 @@ Adding a new version, e.g. `0.35.0` can be done by following the steps below.
     1. Copy each `id` from that section (e.g. `UNRAND_FIMBULWINTER`).
     1. Add those ids to `NEW_UNRAND_SET` in [`src/pages/search/components/ArtifactSearch.js`](../src/pages/search/components/ArtifactSearch.js).
 
+1.  Add new branches to [`src/utils/Branch.js`](../src/utils/Branch.js) and new uniques to [`src/utils/Uniques.js`](../src/utils/Uniques.js).
+
+    Compare [`branch-data.h`](../crawl-dir/0.35/crawl-ref/source/branch-data.h) and [`dat/mons`](../crawl-dir/0.35/crawl-ref/source/dat/mons) with the previous version.
+    Branch names must match exactly, so add the short name, abbreviation and full name (e.g. `Gulch`, `a gutter gulch`).
+    If the items in a new branch are not the same for every run of a seed (e.g. `Abyss`, `Trove`), also exclude it in [`addMorgue.js`](../src/pages/api/scrapePlayers/addMorgue.js).
+
+    Items from a branch missing from `Branch.js` are not saved. The scraper logs `unknown branch [...]` to `dcsseeds_scrapePlayers_errors` and retries the morgue until the branch is added.
+
 1.  Visit http://localhost:3000/new to validate any new species and/or jobs for the new version.
 
 1.  Visit http://localhost:3000/ and confirm the new unrands are shown in the search list.

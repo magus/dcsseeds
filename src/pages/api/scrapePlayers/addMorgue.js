@@ -1,4 +1,5 @@
 import { gql } from '@apollo/client';
+import { uniqWith, isEqual } from 'lodash';
 import { serverQuery } from 'src/graphql/serverQuery';
 import { parseMorgue } from 'src/utils/parseMorgue';
 import { error_json } from 'src/utils/error_json';
@@ -33,6 +34,18 @@ export async function addMorgue(args) {
     return response(`skip (${reason})`);
   }
 
+  // log errors but do not mark morgue as visited so it is parsed again on a later run
+  // items are safe to insert again on every run, see `on_conflict` in `GQL_HOLD_MORGUE`
+  async function hold({ status, errors, items }) {
+    let result;
+
+    if (!args.dry) {
+      result = await GQL_HOLD_MORGUE.run({ playerId, morgue_url: morgue.url, errors, items });
+    }
+
+    return response(status, { errors, result: result || items });
+  }
+
   try {
     // parse morgue
     const data = await parseMorgue(morgue.url);
@@ -65,25 +78,15 @@ export async function addMorgue(args) {
       return skip(`below minimum allowed version [${fullVersion}]`);
     }
 
-    // log all errors into scrapePlayers_errors table
-    if (Array.isArray(data.eventErrors) && data.eventErrors.length) {
-      // collect valid scrape errors from data.eventErrors
-      const errors = [];
-      for (const eventError of data.eventErrors) {
-        if (eventError.morgueNote) {
-          const { morgue, turn, note, loc } = eventError.morgueNote;
-          const error = eventError.error.message;
-          errors.push({ morgue, turn, loc, note, error });
-        }
-      }
+    // collect all errors for scrapePlayers_errors table
+    const errors = get_error_list({ morgue_url: morgue.url, eventErrors: data.eventErrors });
 
-      // write error into db
-      if (!args.dry) {
-        await GQL_ADD_PARSE_ERROR.run({ errors });
-      }
+    // unknown branches are already excluded from events so the remaining items are safe to add
+    // any other error means we cannot trust the events
+    const only_unknown_branch = data.eventErrors.every((eventError) => eventError.unknown_branch !== undefined);
 
-      // exit this morgue marking it locally only
-      return response('error (parseMorgue eventErrors)', { errors });
+    if (errors.length && !only_unknown_branch) {
+      return await hold({ status: 'error (parseMorgue eventErrors)', errors, items: [] });
     }
 
     // collect items to send in a single mutation call
@@ -151,6 +154,10 @@ export async function addMorgue(args) {
       );
     }
 
+    if (errors.length) {
+      return await hold({ status: 'partial (unknown branch)', errors, items });
+    }
+
     if (items.length) {
       if (!args.dry) {
         const result = await GQL_ADD_ITEM.run({
@@ -178,6 +185,17 @@ export async function addMorgue(args) {
     // bubble error
     return response('error', { morgue, error: error_json(error) });
   }
+}
+
+function get_error_list({ morgue_url, eventErrors }) {
+  const error_list = eventErrors.map(({ error, morgueNote }) => {
+    // errors outside of a specific note do not have a `morgueNote`
+    const { turn, loc, note } = morgueNote || {};
+    return { morgue: morgue_url, turn, loc, note, error: error.message };
+  });
+
+  // the same row twice in a single insert is rejected, even with `on_conflict`
+  return uniqWith(error_list, isEqual);
 }
 
 const GQL_ADD_ITEM = serverQuery(
@@ -237,6 +255,50 @@ const GQL_ADD_MORGUE = serverQuery(gql`
     }
   }
 `);
+
+// same as `GQL_ADD_ITEM` except morgue is not marked as visited
+// `lastRun` is still updated, otherwise this player would stay at the front of the queue
+// previous errors are deleted first, rows without a turn or note never conflict and would add up on every run
+const GQL_HOLD_MORGUE = serverQuery(
+  gql`
+    mutation HoldMorgue(
+      $playerId: uuid!
+      $items: [dcsseeds_scrapePlayers_item_insert_input!]!
+      $errors: [dcsseeds_scrapePlayers_errors_insert_input!]!
+      $morgue_url: String!
+    ) {
+      update_dcsseeds_scrapePlayers(where: { id: { _eq: $playerId } }, _set: { lastRun: "now()" }) {
+        affected_rows
+      }
+
+      delete_dcsseeds_scrapePlayers_errors(where: { morgue: { _eq: $morgue_url } }) {
+        affected_rows
+      }
+
+      errors: insert_dcsseeds_scrapePlayers_errors(
+        objects: $errors
+        on_conflict: { constraint: dcsseeds_scrapePlayers_errors_error_morgue_turn_loc_note_key, update_columns: error }
+      ) {
+        affected_rows
+      }
+
+      items: insert_dcsseeds_scrapePlayers_item(
+        objects: $items
+        on_conflict: {
+          constraint: dcsseeds_scrapePlayers_item_name_branchName_level_seed_morgue_f
+          update_columns: name
+        }
+      ) {
+        returning {
+          name
+        }
+      }
+    }
+  `,
+  (data) => {
+    return { item_count: data.items.returning.length, error_count: data.errors.affected_rows };
+  },
+);
 
 const GQL_ADD_PARSE_ERROR = serverQuery(gql`
   mutation AddParseError($errors: [dcsseeds_scrapePlayers_errors_insert_input!]!) {
