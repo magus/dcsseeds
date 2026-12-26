@@ -1,1 +1,1 @@
-export { parseMorgue } from './parseMorgue';
+export { EmptyMorgueError, parseMorgue } from './parseMorgue';

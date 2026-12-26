@@ -14,6 +14,14 @@ async function fetch_morgue_text(url) {
   return await response.text();
 }
 
+// server responded but the morgue file has nothing in it
+export class EmptyMorgueError extends Error {
+  constructor() {
+    super('empty morgue file');
+    this.name = 'EmptyMorgueError';
+  }
+}
+
 export async function parseMorgue(url) {
   const morgue = new Morgue(url);
 
@@ -22,6 +30,10 @@ export async function parseMorgue(url) {
     fetch_stash_text({ morgue }),
     fetch_morgue_text(morgue.url),
   ]);
+
+  if (morgue_text === '') {
+    throw new EmptyMorgueError();
+  }
 
   const stash = await parse_stash_text(stash_text);
   const parsed_morgue = await parse_morgue_text({ morgue, morgue_text, stash });

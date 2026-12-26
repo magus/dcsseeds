@@ -63,5 +63,18 @@ test('empty response for both morgue and lst', async () => {
     },
   };
 
+  await expect(tester.run()).rejects.toThrow('empty morgue file');
+});
+
+test('morgue text that is not a morgue', async () => {
+  const morgue_url = 'http://crawl.akrasiac.org/rawdata/errors/morgue-errors-20230306-010905.txt';
+  const tester = setup_test_parseMorgue(morgue_url);
+
+  tester.mocks.fetch.morgue = {
+    ok: true,
+    status: 200,
+    text: async () => '<html>down for maintenance</html>',
+  };
+
   await expect(tester.run()).rejects.toThrow('invalid morgue text when parsing version');
 });

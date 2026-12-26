@@ -16,9 +16,11 @@ const UNKNOWN_GOD = '   300 | D:3      | Found a glowing altar of Nobody.';
 let requests;
 let spies;
 let note_list;
+let morgue_text;
 
 beforeEach(() => {
   requests = [];
+  morgue_text = undefined;
 
   spies = [
     spyOn(console, 'error').mockImplementation(() => {}),
@@ -32,6 +34,7 @@ beforeEach(() => {
 
     spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url.endsWith('.lst')) return new Response('', { status: 404 });
+      if (morgue_text !== undefined) return new Response(morgue_text);
 
       return new Response(
         [
@@ -132,4 +135,33 @@ test('out of time before saving does not write or log an error', async () => {
   expect((await run([KNOWN], { save })).status).toBe('timeout');
   expect((await run([KNOWN, UNKNOWN], { save })).status).toBe('timeout');
   expect(requests).toEqual([]);
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+
+function run_text(text, age_ms) {
+  morgue_text = text;
+  const date = new Date(Date.now() - age_ms);
+  return run([], { morgue: { ...morgue, date, timestamp: String(date.getTime()) } });
+}
+
+test('empty file older than a day is marked visited', async () => {
+  const result = await run_text('', 25 * HOUR_MS);
+
+  expect(result.status).toBe('skip (empty file)');
+  expect(requests.map((r) => r.mutation)).toEqual(['AddMorgue']);
+});
+
+test('empty file from the last day is retried', async () => {
+  const result = await run_text('', 23 * HOUR_MS);
+
+  expect(result.status).toBe('error');
+  expect(requests.map((r) => r.mutation)).toEqual(['AddParseError']);
+});
+
+test('old file with text we cannot parse is retried', async () => {
+  const result = await run_text('<html>down for maintenance</html>', 25 * HOUR_MS);
+
+  expect(result.status).toBe('error');
+  expect(requests.map((r) => r.mutation)).toEqual(['AddParseError']);
 });

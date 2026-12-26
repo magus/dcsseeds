@@ -2,10 +2,13 @@ import { gql } from '@apollo/client';
 import { uniqWith, isEqual } from 'lodash';
 import { serverQuery } from 'src/graphql/serverQuery';
 import { Stopwatch } from 'src/server/Stopwatch';
-import { parseMorgue } from 'src/utils/parseMorgue';
+import { EmptyMorgueError, parseMorgue } from 'src/utils/parseMorgue';
 import { error_json } from 'src/utils/error_json';
 
 import * as constants from './constants';
+
+// an empty file may still be written by the server, after this long it stays empty
+const EMPTY_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 // `save` wraps every call that writes items, so the caller can decide when it runs
 const save_now = (fn) => fn();
@@ -186,6 +189,12 @@ export async function addMorgue(args) {
     // do not log it as an error, it is parsed again on a later run
     if (error instanceof Stopwatch.Error) {
       return response('timeout');
+    }
+
+    // nothing to save and never will be, do not parse it again
+    // only for empty files, text we cannot parse is retried because we might support it later
+    if (error instanceof EmptyMorgueError && Date.now() - morgue.date > EMPTY_FILE_MAX_AGE_MS) {
+      return skip('empty file');
     }
 
     // write error into db
