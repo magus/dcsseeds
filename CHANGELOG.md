@@ -1,5 +1,136 @@
 # CHANGELOG
 
+## 2026-12-25
+
+### Search results out of date
+
+`0.35.0` showed `0` results in search, but games were being saved the whole time, 13,683 items from 1,468 games since release.
+Search reads from `dcsseeds_scrapePlayers_unrand_cache` and that table was not being refreshed, for any version.
+
+- `dcsseeds_scrapePlayers_unrand_cache` cron was failing with `504 FUNCTION_INVOCATION_TIMEOUT`
+- worked about 97% of the time in January, 17% in March, almost never since July, last success was `2026-10-26`
+- root cause is the missing `dcsseeds_scrapePlayers_item_name_gin_idx` index and `pg_trgm` extension
+- added in [2023-02-05](#2023-02-05-optimize-search-performance) and still in `mono` migrations (`1675647458516`), but neither exists in the live database
+- lost when the database was restored on [2023-05-01](#2023-05-01), the backup asked `pg_dump` for only the `public` schema and that leaves out extensions, so creating the index failed with `operator class "public.gin_trgm_ops" does not exist`
+- without it each search reads the entire item table, 3.2s for one artefact and the job runs 5 at a time
+
+Created the index again with a migration, search now has results for `0.35.0`
+
+- built in 24s, one search is about 0.1s to 0.3s instead of 3.2s
+- the job was cut off by the 10s limit on Vercel, it now takes 1s to 5s
+- all 119 artefacts refreshed, `0.35.0` went from 0 to 438 seeds
+
+Tested on a copy of the live database, last night's backup in Postgres `11.6` and Hasura `v2.48.6`
+
+- index takes 6s to build and 58MB
+- one search 425ms before and 27ms after, all 119 artefacts in 2.4s, same results with and without the index
+- saving a game takes the same time, about 3ms for 10 items
+- if the build takes too long or the table is busy it cancels and leaves nothing behind
+
+```sql
+-- check for the index, there should be 1 row
+SELECT indexname FROM pg_indexes WHERE indexdef ILIKE '%trgm%';
+
+-- check when search was last refreshed
+SELECT min(updated_at), max(updated_at), count(*) FROM "dcsseeds_scrapePlayers_unrand_cache";
+
+-- refresh by hand, 5 at a time, larger windows fail with 413 because the server only accepts 1MB
+-- curl "https://dcss.vercel.app/api/cache_unrand_query?window_size=5"
+
+-- check cron results by month
+SELECT to_char(scheduled_time, 'YYYY-MM') AS month, status, count(*)
+FROM hdb_catalog.hdb_cron_events
+WHERE trigger_name = 'dcsseeds_scrapePlayers_unrand_cache'
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
+### Database down for 20 minutes
+
+`magic-graphql.iamnoah.com` was down from about 17:10 to 17:32 PST.
+
+- caused by running `docker system df` over ssh while checking disk space
+- the droplet has 1GB of memory, no swap, and is always around 85% used
+- the command made `dockerd` grow to 400MB, `hasura.web.1` was killed for memory over and over (exit code `137`, 8 of 10 restarts)
+- closing ssh did not stop the command, it kept running for 10 minutes until it was killed by pid
+- postgres had one process killed at 17:17 and recovered by itself in 6 seconds
+- nothing was lost, row counts are identical before and after (760,406 items, 94,497 seeds)
+- scraper failed 5 runs, 17:10 to 17:30, and worked again at 17:35
+
+Same weak spot as [2025-01-14](#2025-01-14) and [2026-04-24](#2026-04-24), the server is out of memory so anything extra takes it down.
+
+What to do next time
+
+```bash
+# responds with 200 in under 0.5s when healthy
+curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' https://magic-graphql.iamnoah.com/healthz
+
+ssh root@magic-auth
+free -m; cat /proc/loadavg
+# find what is using memory, and any command left running by a dropped ssh session
+ps -eo pid,etimes,rss,args --sort=-rss | head
+
+# restart hasura, detached so it finishes even if ssh drops
+setsid nohup /home/dokku/hasura/restart.sh >> /var/log/cronlog 2>&1 < /dev/null &
+tail -F /var/log/cronlog
+```
+
+**Do not run** `docker system df`, or many checks at once, on this server.
+
+### Server changes
+
+All of these are in `mono/sites/magic.iamnoah.com`, `README.md` has the steps to setup a new server.
+
+- added 2GB swap, `deploy/setup-swap.sh`
+- deleted 430,234 old cron runs, kept the last 14 days
+- installed `deploy/prune-job-logs.sh` to do the same every day at 10:12 UTC
+
+  Hasura saves every cron run and its full reply forever, 1.1GB of the 1.7GB database going back to 2024-11.
+  The community edition has no cleanup for this.
+
+  How often the search job worked by month, from the deleted runs. `scrapePlayers` was 97-100% the whole time, except 86% in 2025-01.
+
+  | month   | ok  | month   | ok  | month   | ok  |
+  | ------- | --- | ------- | --- | ------- | --- |
+  | 2024-11 | 3%  | 2025-08 | 98% | 2026-05 | 3%  |
+  | 2024-12 | 0%  | 2025-09 | 99% | 2026-06 | 2%  |
+  | 2025-01 | 33% | 2025-10 | 98% | 2026-07 | 0%  |
+  | 2025-02 | 59% | 2025-11 | 96% | 2026-08 | 1%  |
+  | 2025-03 | 79% | 2025-12 | 96% | 2026-09 | 0%  |
+  | 2025-04 | 87% | 2026-01 | 97% | 2026-10 | 0%  |
+  | 2025-05 | 82% | 2026-02 | 75% | 2026-11 | 0%  |
+  | 2025-06 | 98% | 2026-03 | 17% | 2026-12 | 0%  |
+  | 2025-07 | 99% | 2026-04 | 7%  |         |     |
+
+- removed `docker system prune -a --volumes` from `restart.sh`, it was added on 2026-03-01 but never copied to the server
+
+  It asks for confirmation so it does nothing from cron. If it did run while Hasura was stopped it would delete the Hasura image, same as [2023-05-01](#2023-05-01).
+
+### Backups and migrations
+
+In `mono`, `.github/actions/hasura-database-backup` and `databases/magic-graphql.iamnoah.com`.
+
+- backup includes extensions and the list of applied migrations
+- `deploy/restore-database.sh` restores a backup, tested by restoring into an empty database and comparing every item
+- live database only had the newest migration recorded, `1683662353600`, the rest were lost in the 2023 restore, so `hasura migrate apply` failed on the first migration
+- recorded the missing ones with `hasura migrate apply --skip-execution --version <version>`, `hasura migrate apply` works normally again
+- `1798264599000` saves changes made by hand on the live database, the `gold` column and the unique constraint `addMorgue.js` needs
+- `1798264600000` creates the search index again
+- the migrations now create the same database as live, except two unused `reflect_args` test functions
+
+### 0.35
+
+- added `0.35.0`, new artefacts, spells, species, backgrounds and Ashenzari curses
+- match branch names exactly, `Gulch` was not recognized and games that visited it failed to parse
+- morgues with an unknown branch save the items they can and are retried, instead of being skipped
+- `vercel.json` turns on Fluid Compute and lets the two cron jobs run for 60s instead of 10s
+
+### Next steps
+
+- [ ] confirm the next nightly backup has `migrations.sql` and `CREATE EXTENSION` in `schema.sql`
+- [ ] deploy `0.35`, then confirm the 60s limit is live, new artefacts are in search and games keep saving
+- [ ] resize the droplet to 2GB, $12 instead of $6 per month
+- [ ] alert when search has not refreshed or server memory is high
+
 ## 2026-04-24
 
 - Check + update github secrets for `mono/.github/workflows/magic.iamnoah.com.yml`
