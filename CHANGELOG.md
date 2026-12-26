@@ -29,6 +29,14 @@ Two games from 2023 have a morgue file with nothing in it, so they failed with `
 - only when the file is completely empty, text that cannot be parsed is still retried so games from new versions are not skipped
 - to scrape one of these again use [Add morgue](https://dcss.vercel.app/morgue/add), it ignores visited
 
+### Search refreshes the oldest artefacts
+
+Each run of the `dcsseeds_scrapePlayers_unrand_cache` cron took the oldest artefact and the next 4 in the list, but those 4 were often refreshed a few minutes earlier so most of the work was repeated.
+
+- takes the 5 oldest instead, same amount of work for the server
+- going through all 135 artefacts takes 2h 15m instead of 5h 30m, calculated from the live refresh times
+- ignores artefacts in the cache that the site does not know, before this the job would fail on every run, e.g. after going back to an older version of the site
+
 ### Hasura commands from `mono`
 
 **Be careful** running `hasura` commands from `mono`, `config.yaml` points at the live database. Pass `--endpoint` to use a local one.
