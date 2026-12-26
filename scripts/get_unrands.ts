@@ -479,6 +479,7 @@ function struct_unrandart_entry(version: string) {
       ];
 
     case '0.34.0':
+    case '0.35.0':
       // crawl-dir/0.34/crawl-ref/source/artefact.h#L54
       return [
         // const char *name;        // true name of unrandart

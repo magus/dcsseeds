@@ -14,6 +14,7 @@ const Version = keyMirror({
   v32: true,
   v33: true,
   v34: true,
+  v35: true,
 });
 
 const ActiveList = [
@@ -26,6 +27,7 @@ const ActiveList = [
   Version.v32,
   Version.v33,
   Version.v34,
+  Version.v35,
 ];
 
 // Lookup version specific species and background metadata in crawl/crawl repo
@@ -47,6 +49,7 @@ const Metadata = {
   [Version.v32]: require('./0.32'),
   [Version.v33]: require('./0.33'),
   [Version.v34]: require('./0.34'),
+  [Version.v35]: require('./0.35'),
 };
 
 function get_version_key(version) {
@@ -57,6 +60,8 @@ function get_version_key(version) {
   }
 
   switch (true) {
+    case version.startsWith('0.35'):
+      return Version.v35;
     case version.startsWith('0.34'):
       return Version.v34;
     case version.startsWith('0.33'):

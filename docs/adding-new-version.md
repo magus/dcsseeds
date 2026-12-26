@@ -1,6 +1,6 @@
 # Adding a new version
 
-Adding a new version, e.g. `0.34.0` can be done by following the steps below.
+Adding a new version, e.g. `0.35.0` can be done by following the steps below.
 
 1.  [Follow the instructions to setup a new submodule in `crawl-dir`](../crawl-dir/README.md)
 
@@ -14,17 +14,17 @@ Adding a new version, e.g. `0.34.0` can be done by following the steps below.
 
 1.  Update [`src/Version/index.js`](../src/Version/index.js) with the new version.
 
-1.  Create a new version file under `src/Version`, e.g. [`src/Version/0.34.js`](../src/Version/0.34.js)
+1.  Create a new version file under `src/Version`, e.g. [`src/Version/0.35.js`](../src/Version/0.35.js)
 
     ```js
-    exports.Name = '0.34';
+    exports.Name = '0.35';
     ```
 
-1.  Run the scripts below to generate the contents of the [`src/Version/0.34.js`](../src/Version/0.34.js).
+1.  Run the scripts below to generate the contents of the [`src/Version/0.35.js`](../src/Version/0.35.js).
 
     - Species and Background variables
 
-      Copy output under [`scripts/__output__/SpeciesJobData/0.34`](../scripts/__output__/SpeciesJobData/0.34) into [`src/Version/0.34.js`](../src/Version/0.34.js).
+      Copy output under [`scripts/__output__/SpeciesJobData/0.35`](../scripts/__output__/SpeciesJobData/0.35) into [`src/Version/0.35.js`](../src/Version/0.35.js).
 
       ```bash
       pnpm tsx scripts/SpeciesJobData
@@ -33,30 +33,29 @@ Adding a new version, e.g. `0.34.0` can be done by following the steps below.
     - Banned combos
 
       This is a little manual for now, check the logic, check the `_banned_combination` function
-      in [`crawl-dir/0.34/crawl-ref/source/ng-restr.cc`](../crawl-dir/0.34/crawl-ref/source/ng-restr.cc)
+      in [`crawl-dir/0.35/crawl-ref/source/ng-restr.cc`](../crawl-dir/0.35/crawl-ref/source/ng-restr.cc)
       and cross reference with the species data
-      in [`crawl-dir/0.34/crawl-ref/source/species-data.h`](../crawl-dir/0.34/crawl-ref/source/species-data.h).
+      in [`crawl-dir/0.35/crawl-ref/source/species-data.h`](../crawl-dir/0.35/crawl-ref/source/species-data.h).
 
       Pay careful attention to job names changing, race mutation changes, new races, etc.
 
           ```js
           // prettier-ignore
           exports.BannedCombos = {
-            [Species.SP_FELID]: [Jobs.JOB_GLADIATOR, Jobs.JOB_BRIGAND, Jobs.JOB_HUNTER, Jobs.OB_HEXSLINGER],
-            [Species.SP_DEMIGOD]: [Jobs.JOB_BERSERKER, Jobs.JOB_CINDER_ACOLYTE, Jobs.OB_CHAOS_KNIGHT, Jobs.JOB_MONK],
-            [Species.SP_GHOUL]: [Jobs.JOB_SHAPESHIFTER],
-            [Species.SP_MUMMY]: [Jobs.JOB_SHAPESHIFTER],
-            [Species.SP_POLTERGEIST]: [Jobs.JOB_SHAPESHIFTER],
-            [Species.SP_REVENANT]: [Jobs.JOB_SHAPESHIFTER],
+            [Species.SP_FELID.id]: [Jobs.JOB_GLADIATOR.id, Jobs.JOB_BRIGAND.id, Jobs.JOB_HUNTER.id],
+            [Species.SP_DEMIGOD.id]: [Jobs.JOB_BERSERKER.id, Jobs.JOB_CINDER_ACOLYTE.id, Jobs.JOB_CHAOS_KNIGHT.id, Jobs.JOB_MONK.id],
+            [Species.SP_MUMMY.id]: [Jobs.JOB_SHAPESHIFTER.id, Jobs.JOB_STALKER.id],
+            [Species.SP_POLTERGEIST.id]: [Jobs.JOB_SHAPESHIFTER.id, Jobs.JOB_STALKER.id],
+            [Species.SP_REVENANT.id]: [Jobs.JOB_SHAPESHIFTER.id, Jobs.JOB_STALKER.id],
           };
           ```
 
     - Spell variables
 
-      Content is copied to clipboard, paste directly into [`src/Version/0.34.js`](../src/Version/0.34.js).
+      Content is copied to clipboard, paste directly into [`src/Version/0.35.js`](../src/Version/0.35.js).
 
       ```bash
-      pnpm tsx scripts/get_spells 0.34.0
+      pnpm tsx scripts/get_spells 0.35.0
       ```
 
     - Build the full list of spells for supported versions.
@@ -69,10 +68,10 @@ Adding a new version, e.g. `0.34.0` can be done by following the steps below.
 
     - Unrand variables
 
-      Content is copied to clipboard, paste directly into [`src/Version/0.34.js`](../src/Version/0.34.js).
+      Content is copied to clipboard, paste directly into [`src/Version/0.35.js`](../src/Version/0.35.js).
 
       ```bash
-      pnpm tsx scripts/get_unrands 0.34.0
+      pnpm tsx scripts/get_unrands 0.35.0
       ```
 
     - Build the full list of unrands for supported versions.
@@ -94,8 +93,8 @@ Adding a new version, e.g. `0.34.0` can be done by following the steps below.
 1.  Copy newly introduced unrand ids into `NEW_UNRAND_SET` in [`src/pages/search/components/ArtifactSearch.js`](../src/pages/search/components/ArtifactSearch.js):
 
     1. Open [`src/utils/Unrands.js`](../src/utils/Unrands.js).
-    1. In `ById`, find the section comment for the new version (e.g. `// 0.34`).
-    1. Copy each `id` from that section (e.g. `UNRAND_DREAD_KNIGHT`).
+    1. In `ById`, find the section comment for the new version (e.g. `// 0.35`).
+    1. Copy each `id` from that section (e.g. `UNRAND_FIMBULWINTER`).
     1. Add those ids to `NEW_UNRAND_SET` in [`src/pages/search/components/ArtifactSearch.js`](../src/pages/search/components/ArtifactSearch.js).
 
 1.  Visit http://localhost:3000/new to validate any new species and/or jobs for the new version.

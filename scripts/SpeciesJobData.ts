@@ -98,6 +98,7 @@ async function parse_species_data(version: string) {
       break;
     case '0.33':
     case '0.34':
+    case '0.35':
       list = await parse_species_data_0_33(version);
       break;
     default:
@@ -364,6 +365,7 @@ async function parse_job_data(version: string) {
     case '0.32':
     case '0.33':
     case '0.34':
+    case '0.35':
       list = await parse_job_data_0_32(version);
       break;
     default:
