@@ -58,14 +58,6 @@ Adding a new version, e.g. `0.35.0` can be done by following the steps below.
       pnpm tsx scripts/get_spells 0.35.0
       ```
 
-    - Build the full list of spells for supported versions.
-
-      Content is copied to clipboard, paste directly into [`src/utils/Spells.js`](../src/utils/Spells.js).
-
-      ```bash
-      pnpm tsx scripts/Spells
-      ```
-
     - Unrand variables
 
       Content is copied to clipboard, paste directly into [`src/Version/0.35.js`](../src/Version/0.35.js).

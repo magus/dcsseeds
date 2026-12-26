@@ -14,6 +14,16 @@ if (!VERSION) {
   throw new Error(['Must specify VERSION', '  Example', '  > get_spells 0.30.0', ''].join('\n'));
 }
 
+// fields which are in every version with values that stay consistent
+// see scripts/SpellDetails for everything else, e.g. range, damage and description
+export type Spell = {
+  id: string;
+  name: string;
+  level: number;
+  schools: Array<string>;
+  image_url: string;
+};
+
 (async function run() {
   // await getSpellUtils();
 
@@ -58,17 +68,14 @@ if (!VERSION) {
     console.debug(spell);
   });
 
-  console.debug('SPELL NAMES\n\n');
-
-  const spellNames: Set<string> = new Set();
-
-  Object.values(spells).forEach((spell: any) => {
-    spellNames.add(spell.name);
+  const spell_list: Array<Spell> = Object.values(spells).map((spell: any) => {
+    const { id, name, level, schools, githubTilePath } = spell;
+    const [image_url] = githubTilePath;
+    return { id, name, level, schools, image_url };
   });
 
-  const spell_list = Array.from(spellNames).sort();
-
-  // console.debug(`"${capitalize(spellName)}",`);
+  // sort by name, same as default array sort of the names
+  spell_list.sort((a, b) => (a.name < b.name ? -1 : 1));
 
   const output_lines = [
     // force line break for readability
@@ -79,7 +86,7 @@ if (!VERSION) {
 
   output_lines.push('exports.SpellList = [');
   for (const spell of spell_list) {
-    output_lines.push(`  "${spell}",`);
+    output_lines.push(`  ${JSON.stringify(spell)},`);
   }
   output_lines.push('];');
 
@@ -197,7 +204,7 @@ async function getSpellData() {
                 throw new Error('missing-school');
               }
 
-              return maybe_school.name;
+              return maybe_school.id;
             });
 
             // correct tile id
