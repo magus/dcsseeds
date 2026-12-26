@@ -143,7 +143,7 @@ async function scrape_morgue_list({ player, stopwatch }) {
     switch (true) {
       case err instanceof Stopwatch.Error: {
         // stopwatch errors which are timeouts
-        result.error = err.mesage;
+        result.error = err.message;
         break;
       }
 
