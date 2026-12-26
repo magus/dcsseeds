@@ -405,33 +405,26 @@ function get_item_type(item) {
   return null;
 }
 
+// each curse is inscribed as its own comma separated entry, artefact properties are space separated
+//   cursed      {rF+ Dex+2, Fight, Fire, Forge}
+//   not cursed  {rC+ rN+ Stlth+ Fire Ice}
+// since 0.35 curses share abbreviations with artefact properties (e.g. Fire, Ice, Necro)
+// a single match is ambiguous (e.g. {flame, Ice}) but only curses have multiple entries
 function is_ashenzari_curse(item_name) {
-  const property_list = get_property_list(item_name);
-
-  for (const property of property_list) {
-    if (AshenzariCurses.ByAbbr[property]) {
-      return true;
-    }
-  }
-
-  return false;
+  const curse_list = get_inscription_list(item_name).filter((entry) => AshenzariCurses.ByAbbr[entry]);
+  return curse_list.length > 1;
 }
 
-function get_property_list(item_name) {
-  const property_list_match = item_name.match(RE.property_list);
+function get_inscription_list(item_name) {
+  const inscription_match = item_name.match(RE.inscription);
 
-  if (!property_list_match) {
+  if (!inscription_match) {
     return [];
   }
 
-  const { property_list_string } = property_list_match.groups;
-  const property_list = property_list_string.split(RE.property_list_split);
-
-  // console.debug({ item_name, property_list });
-  return property_list;
+  return inscription_match.groups.inscription.split(', ');
 }
 
 const RE = {
-  property_list: /{(?<property_list_string>.*)}/,
-  property_list_split: /, | /,
+  inscription: /{(?<inscription>.*)}/,
 };
