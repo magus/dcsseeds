@@ -258,7 +258,7 @@ const GQL_ADD_MORGUE = serverQuery(gql`
 
 // same as `GQL_ADD_ITEM` except morgue is not marked as visited
 // `lastRun` is still updated, otherwise this player would stay at the front of the queue
-// previous errors are deleted first, rows without a turn or note never conflict and would add up on every run
+// previous errors are deleted first, otherwise errors fixed since the last run would stay forever
 const GQL_HOLD_MORGUE = serverQuery(
   gql`
     mutation HoldMorgue(
