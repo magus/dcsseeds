@@ -9,6 +9,6 @@ we could explore going back to a single submodule and using `git checkout $versi
 ## Setting up a new version
 
 ```sh
-git clone -b "0.34.0" --depth 1 git@github.com:crawl/crawl.git "crawl-dir/0.34";
-git submodule add -f git@github.com:crawl/crawl.git "crawl-dir/0.34";
+git clone -b "0.35.0" --depth 1 git@github.com:crawl/crawl.git "crawl-dir/0.35";
+git submodule add -f git@github.com:crawl/crawl.git "crawl-dir/0.35";
 ```
