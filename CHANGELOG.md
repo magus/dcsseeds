@@ -21,6 +21,16 @@ Tested with the same 18 games on a local copy of the database schema, with the C
 
 With an even slower database it stops at the cutoff, replies in 25s and the next run saves the rest, with the same items.
 
+### Skip empty morgue files
+
+Two games from 2023 have a morgue file with nothing in it, so they failed with `invalid morgue text when parsing version` and were tried again on every run for this player.
+
+- empty files older than a day are marked visited with `skip (empty file)`, newer ones are still retried in case the server is writing them
+- only when the file is completely empty, text that cannot be parsed is still retried so games from new versions are not skipped
+- to scrape one of these again use [Add morgue](https://dcss.vercel.app/morgue/add), it ignores visited
+
+### Hasura commands from `mono`
+
 **Be careful** running `hasura` commands from `mono`, `config.yaml` points at the live database. Pass `--endpoint` to use a local one.
 
 ## 2026-12-25
