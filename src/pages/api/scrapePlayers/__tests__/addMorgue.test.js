@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { GraphQLClient } from 'graphql-request';
 
+import { Stopwatch } from 'src/server/Stopwatch';
 import { Morgue } from 'src/utils/Morgue';
 
 import { addMorgue } from '../addMorgue';
@@ -120,5 +121,15 @@ test('dry run does not write', async () => {
 
   expect(result.status).toBe('partial (unknown branch)');
   expect(result.extra.result.map((item) => item.name)).toEqual(['+3 broad axe "Known" {vorpal}']);
+  expect(requests).toEqual([]);
+});
+
+test('out of time before saving does not write or log an error', async () => {
+  async function save() {
+    throw new Stopwatch.Error('timeout');
+  }
+
+  expect((await run([KNOWN], { save })).status).toBe('timeout');
+  expect((await run([KNOWN, UNKNOWN], { save })).status).toBe('timeout');
   expect(requests).toEqual([]);
 });

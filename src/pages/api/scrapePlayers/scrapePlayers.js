@@ -2,6 +2,7 @@ import send from 'src/server/zeitSend';
 
 import { gql } from '@apollo/client';
 import { serverQuery } from 'src/graphql/serverQuery';
+import { SerialQueue } from 'src/server/SerialQueue';
 import { Stopwatch } from 'src/server/Stopwatch';
 import { error_json } from 'src/utils/error_json';
 import { Morgue } from 'src/utils/Morgue';
@@ -27,7 +28,10 @@ import { SERVER_CONFIG } from './ServerConfig';
 // of this api function without writing to database
 const DEBUG = false;
 
-const TIMEOUT_MS = 8000;
+// stop starting new work after this long, whatever is left is picked up on a later run
+// the cron trigger in hasura gives up after 30s (`timeout_seconds`) and vercel after 60s (`maxDuration`)
+// leave enough time after this to finish the last save and mark `lastRun`
+const TIMEOUT_MS = 20000;
 const ms_budget = (stopwatch) => TIMEOUT_MS - stopwatch.elapsed_ms();
 
 export default async function scrapePlayers(req, res) {
@@ -60,8 +64,23 @@ export default async function scrapePlayers(req, res) {
     // const player_list = await stopwatch.time(GQL_SCRAPEPLAYERS_BY_NAME.run({ name: 'svalbard' })).record('fetch player list');
     const player_list = await stopwatch.time(GQL_SCRAPEPLAYERS.run()).record('fetch player list');
 
+    // fetch and parse in parallel but only save one morgue at a time
+    // morgues share rows (e.g. branch, level) so saving together is slow and can fail with `deadlock detected`
+    const save_queue = new SerialQueue();
+
+    function save(fn) {
+      return save_queue.run(() => {
+        // out of time while waiting, do not start another save
+        if (ms_budget(stopwatch) < 1) {
+          throw new Stopwatch.Error('timeout');
+        }
+
+        return fn();
+      });
+    }
+
     const promise_result_list = player_list.map((player) => {
-      return scrape_morgue_list({ player, stopwatch });
+      return scrape_morgue_list({ player, stopwatch, save });
     });
 
     const result_list = await Promise.all(promise_result_list);
@@ -78,7 +97,7 @@ export default async function scrapePlayers(req, res) {
 }
 
 // TODO, is there a way we can ABORT when we reach a certain time?
-async function scrape_morgue_list({ player, stopwatch }) {
+async function scrape_morgue_list({ player, stopwatch, save }) {
   const player_stopwatch = new Stopwatch();
   player_stopwatch.record(`start=${stopwatch.elapsed_ms()}`);
 
@@ -132,7 +151,7 @@ async function scrape_morgue_list({ player, stopwatch }) {
 
       if (is_new) {
         const morgue_result = await player_stopwatch
-          .time(maybe_addMorgue({ player, morgue }))
+          .time(maybe_addMorgue({ player, morgue, save }))
           .timeout(ms_budget(stopwatch))
           .record(morgue.filename);
 
@@ -176,13 +195,13 @@ async function scrape_morgue_list({ player, stopwatch }) {
 
 const fake_ms = (at_least, delta) => at_least + Math.random() * delta;
 
-async function maybe_addMorgue({ player, morgue, dry = false }) {
+async function maybe_addMorgue({ player, morgue, save, dry = false }) {
   if (DEBUG) {
     await sleep_ms(fake_ms(2000, 3000));
     return [player.name, morgue.url];
   }
 
-  return addMorgue({ player, morgue, dry });
+  return addMorgue({ player, morgue, save, dry });
 }
 
 async function maybe_player_morgues(variables) {

@@ -1,13 +1,17 @@
 import { gql } from '@apollo/client';
 import { uniqWith, isEqual } from 'lodash';
 import { serverQuery } from 'src/graphql/serverQuery';
+import { Stopwatch } from 'src/server/Stopwatch';
 import { parseMorgue } from 'src/utils/parseMorgue';
 import { error_json } from 'src/utils/error_json';
 
 import * as constants from './constants';
 
+// `save` wraps every call that writes items, so the caller can decide when it runs
+const save_now = (fn) => fn();
+
 export async function addMorgue(args) {
-  const { player, morgue } = args;
+  const { player, morgue, save = save_now } = args;
 
   const playerId = player.id;
 
@@ -40,7 +44,7 @@ export async function addMorgue(args) {
     let result;
 
     if (!args.dry) {
-      result = await GQL_HOLD_MORGUE.run({ playerId, morgue_url: morgue.url, errors, items });
+      result = await save(() => GQL_HOLD_MORGUE.run({ playerId, morgue_url: morgue.url, errors, items }));
     }
 
     return response(status, { errors, result: result || items });
@@ -160,13 +164,15 @@ export async function addMorgue(args) {
 
     if (items.length) {
       if (!args.dry) {
-        const result = await GQL_ADD_ITEM.run({
-          items,
-          playerId,
-          // remote (server) mark morgue as visited
-          data: { [morgue.timestamp]: true },
-          morgue_url: morgue.url,
-        });
+        const result = await save(() =>
+          GQL_ADD_ITEM.run({
+            items,
+            playerId,
+            // remote (server) mark morgue as visited
+            data: { [morgue.timestamp]: true },
+            morgue_url: morgue.url,
+          }),
+        );
 
         return response('done (items)', result);
       }
@@ -176,6 +182,12 @@ export async function addMorgue(args) {
 
     return skip('empty');
   } catch (error) {
+    // ran out of time before it could save, nothing is wrong with this morgue
+    // do not log it as an error, it is parsed again on a later run
+    if (error instanceof Stopwatch.Error) {
+      return response('timeout');
+    }
+
     // write error into db
     if (!args.dry) {
       const errors = [{ morgue: morgue.url, error: error.message }];
