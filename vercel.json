@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "functions": {
+    "src/pages/api/cache_unrand_query.page.js": {
+      "maxDuration": 60
+    },
+    "src/pages/api/scrapePlayers/index.page.js": {
+      "maxDuration": 60
+    }
+  }
+}
