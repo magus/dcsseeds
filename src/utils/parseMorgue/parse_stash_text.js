@@ -36,7 +36,8 @@ export function parse_stash_text(stash_text) {
 
     if (!match) return false;
 
-    const success = PARSE[type]({ match, state });
+    const previous_line = stash_line_list[state.current.line_index - 1];
+    const success = PARSE[type]({ match, state, previous_line });
 
     if (!success) return false;
 
@@ -88,6 +89,9 @@ export function parse_stash_text(stash_text) {
         case check('crucible_flesh'):
           break;
 
+        case check('unknown_location'):
+          break;
+
         default:
           throw new Error('unrecognized line in stash');
       }
@@ -110,11 +114,9 @@ export function parse_stash_text(stash_text) {
 
 const PARSE = {
   location: function location({ match, state }) {
-    let branch;
+    const { branch } = Branch.parseBranch(match.groups.branch);
 
-    try {
-      branch = Branch.getBranch(match.groups.branch);
-    } catch (_error) {
+    if (!branch) {
       return false;
     }
 
@@ -127,11 +129,38 @@ const PARSE = {
 
     const level = match.groups.level || '0';
 
-    state.current.location.branch = branch;
-    state.current.location.level = level;
+    state.current.location = { branch, level };
 
     state.current.level_list = [];
     state.stash.branch[branch][level] = state.current.level_list;
+
+    return true;
+  },
+
+  // heading for a branch missing from `Branch`, e.g. added in a new version
+  // keep reading so we do not lose the rest of the stash, and report it so it can be added
+  unknown_location: function unknown_location({ match, state, previous_line }) {
+    // headings always follow a blank line, anything else is a line we failed to parse
+    if (previous_line !== '') {
+      return false;
+    }
+
+    // reset active shop
+    state.current.shop = null;
+
+    const { unknown_branch } = Branch.parseBranch(match.groups.branch);
+    const level = match.groups.level || '0';
+
+    state.current.location = { unknown_branch, level };
+
+    // intentionally not added to `state.stash.branch`
+    state.current.level_list = [];
+
+    if (!state.stash.unknown_branch_list) {
+      state.stash.unknown_branch_list = [];
+    }
+
+    state.stash.unknown_branch_list.push({ unknown_branch, line: match[0] });
 
     return true;
   },
@@ -248,6 +277,8 @@ const PARSE = {
 const RE = {
   // https://regex101.com/r/NidpSF/1
   location: /^(?:Level (?<level>\d+) of )?(?:the )?(?<branch>.*)$/,
+  // letters only so that we do not accept corrupted files
+  unknown_location: /^(?:Level (?<level>\d+) of )?(?<branch>[a-z][a-z'?! -]*)$/i,
   // https://regex101.com/r/YUc3yc/1
   position: /^\((?<x>-?\d+), (?<y>-?\d+), (?<location>.*?)\)$/,
   // https://regex101.com/r/cZbOr2/1

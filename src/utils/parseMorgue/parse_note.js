@@ -136,8 +136,8 @@ export function parse_note({ morgueNote, addEvent, events, stash }) {
   } else if (mutation) {
     addEvent('mutation', morgueNote, { ...mutation.groups });
   } else if (gateway) {
-    const branch = Branch.getBranch(gateway.groups.branch);
-    addEvent('portal', morgueNote, { branch });
+    const { branch, unknown_branch } = Branch.parseBranch(gateway.groups.branch);
+    addEvent('portal', morgueNote, { branch, unknown_branch });
   } else if (playerNotes) {
     const [, note] = playerNotes;
     addEvent('player-note', morgueNote, { note });
@@ -302,7 +302,7 @@ export function parse_note({ morgueNote, addEvent, events, stash }) {
 
     // clone morgue note and update location for accurate item log
     const modified_morgueNote = { ...morgueNote };
-    modified_morgueNote.branch = Branch.getBranch(loc);
+    Object.assign(modified_morgueNote, Branch.parseBranch(loc));
     delete modified_morgueNote.level;
 
     addEvent('ident-portal', modified_morgueNote, { item });
@@ -315,7 +315,7 @@ export function parse_note({ morgueNote, addEvent, events, stash }) {
 
     // clone morgue note and update location for accurate item log
     const modified_morgueNote = { ...morgueNote };
-    modified_morgueNote.branch = Branch.getBranch(loc);
+    Object.assign(modified_morgueNote, Branch.parseBranch(loc));
     modified_morgueNote.level = level;
 
     addEvent('ident-loc', modified_morgueNote, { item });
@@ -328,7 +328,7 @@ export function parse_note({ morgueNote, addEvent, events, stash }) {
 
     // clone morgue note and update location for accurate item log
     const modified_morgueNote = { ...morgueNote };
-    modified_morgueNote.branch = Branch.getBranch(loc);
+    Object.assign(modified_morgueNote, Branch.parseBranch(loc));
     delete modified_morgueNote.level;
 
     const gold = find_previous_bought_price(events, item);
@@ -342,7 +342,7 @@ export function parse_note({ morgueNote, addEvent, events, stash }) {
 
     // clone morgue note and update location for accurate item log
     const modified_morgueNote = { ...morgueNote };
-    modified_morgueNote.branch = Branch.getBranch(loc);
+    Object.assign(modified_morgueNote, Branch.parseBranch(loc));
     modified_morgueNote.level = level;
 
     const gold = find_previous_bought_price(events, item);

@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Bun Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`http://crawl.akrasiac.org/rawdata/magusnn/morgue-magusnn-20210623-085146.txt 1`] = `
 {
@@ -10421,7 +10421,7 @@ exports[`http://crawl.akrasiac.org/rawdata/magusnn/morgue-magusnn-20210623-08514
     {
       "branch": "Hell",
       "data": {
-        "branch": "Dungeon",
+        "branch": "Tartarus",
       },
       "location": "Hell",
       "note": "Found a gateway to the decaying netherworld of Tartarus.",

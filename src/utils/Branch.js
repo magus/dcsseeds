@@ -2,7 +2,6 @@
 // https://github.com/crawl/crawl/tree/master/crawl-ref/source/branch-data.h
 
 import keyMirror from 'src/utils/keyMirror';
-import { runRegex } from 'src/utils/runRegex';
 
 const Branch = keyMirror({
   Abyss: true,
@@ -21,6 +20,8 @@ const Branch = keyMirror({
   Forest: true,
   Gauntlet: true,
   Gehenna: true,
+  // 0.35 Vaults portal
+  Gulch: true,
   Hell: true,
   IceCave: true,
   Labyrinth: true,
@@ -51,16 +52,24 @@ const Branch = keyMirror({
   CrucibleFlesh: true,
 });
 
+// every name must be listed exactly as the game writes it, without the leading article
+// see `parseBranch`
 const BRANCH_ALIASES = {
   abyss: Branch.Abyss,
+  'infinite horrors of the abyss': Branch.Abyss,
   arena: Branch.Arena,
   "okawaru's arena": Branch.Arena,
+  // 0.35 Xom's arena is abbreviated with a question mark
+  'arena?': Branch.Arena,
+  "xom's arena": Branch.Arena,
+  "xom's arena of wonders": Branch.Arena,
   bailey: Branch.Bailey,
   bazaar: Branch.Bazaar,
   blade: Branch.Blade,
   'hall of blades': Branch.Blade,
   coc: Branch.Cocytus,
   cocytus: Branch.Cocytus,
+  'freezing wastes of cocytus': Branch.Cocytus,
   crypt: Branch.Crypt,
   depths: Branch.Depths,
   desolati: Branch.Desolation,
@@ -79,6 +88,9 @@ const BRANCH_ALIASES = {
   gauntlet: Branch.Gauntlet,
   geh: Branch.Gehenna,
   gehenna: Branch.Gehenna,
+  'ashen valley of gehenna': Branch.Gehenna,
+  gulch: Branch.Gulch,
+  'gutter gulch': Branch.Gulch,
   'vestibule of hell': Branch.Hell,
   hell: Branch.Hell,
   icecv: Branch.IceCave,
@@ -87,13 +99,13 @@ const BRANCH_ALIASES = {
   labyrinth: Branch.Labyrinth,
   lair: Branch.Lair,
   'lair of beasts': Branch.Lair,
-  'necropolis': Branch.Necropolis,
-  'the necropolis': Branch.Necropolis,
+  necropolis: Branch.Necropolis,
   orc: Branch.Orc,
   'orcish mines': Branch.Orc,
   ossuary: Branch.Ossuary,
   pan: Branch.Pandemonium,
   pandemonium: Branch.Pandemonium,
+  'halls of pandemonium': Branch.Pandemonium,
   'pits of slime': Branch.Slime,
   slime: Branch.Slime,
   'slime pits': Branch.Slime,
@@ -110,6 +122,7 @@ const BRANCH_ALIASES = {
   temple: Branch.Temple,
   'ecumenical temple': Branch.Temple,
   tartarus: Branch.Tartarus,
+  'decaying netherworld of tartarus': Branch.Tartarus,
   tomb: Branch.Tomb,
   'tomb of the ancients': Branch.Tomb,
   'treasure trove': Branch.Trove,
@@ -122,7 +135,6 @@ const BRANCH_ALIASES = {
   ziggurat: Branch.Ziggurat,
   crucible: Branch.CrucibleFlesh,
   'crucible of flesh': Branch.CrucibleFlesh,
-  'the crucible of flesh': Branch.CrucibleFlesh,
 };
 
 // add 8 character max alias, e.g. Necropolis → Necropol
@@ -133,16 +145,23 @@ for (const branchName of Object.values(Branch)) {
     BRANCH_ALIASES[shortName] = branchName;
   }
 }
-const BRANCH_NAME_ALIAS_REGEX = new RegExp(`(${Object.keys(BRANCH_ALIASES).join('|')})`, 'i');
 
-const normalizeBranchName = (branch) => BRANCH_ALIASES[branch.toLowerCase()] || branch;
+const BRANCH_BY_ALIAS = new Map(Object.entries(BRANCH_ALIASES));
 
-function getBranch(branch) {
-  // parse and extract branch name using aliases
-  const [, parsedBranch] = runRegex('getBranch', branch, BRANCH_NAME_ALIAS_REGEX);
+// returns { branch } for a known branch or { unknown_branch } for a branch we do not recognize
+// both keys are always present so the result can overwrite a previous location
+//
+// must match the entire name, a partial match can silently return the wrong branch
+// e.g. the `d` alias would match any name with the letter d
+function parseBranch(raw_branch) {
+  const name = raw_branch.trim().replace(/^(the|an|a) /i, '');
+  const branch = BRANCH_BY_ALIAS.get(name.toLowerCase());
 
-  // normalize branch name
-  return normalizeBranchName(parsedBranch);
+  if (branch) {
+    return { branch, unknown_branch: undefined };
+  }
+
+  return { branch: undefined, unknown_branch: name };
 }
 
 // backwards compatability with old module.exports
@@ -150,6 +169,5 @@ function getBranch(branch) {
 export default {
   ...Branch,
   Lookup: BRANCH_ALIASES,
-  Regex: BRANCH_NAME_ALIAS_REGEX,
-  getBranch,
+  parseBranch,
 };

@@ -246,7 +246,7 @@ const MORGUE_REGEX = {
       const debug_err = error_json(err);
       console.error('MORGUE_FIELD.Notes', { err, debug_err });
       // return empty
-      return { eventCount: 0, events: [], eventErrors: [debug_err] };
+      return { eventCount: 0, events: [], eventErrors: [{ error: debug_err }] };
     }
   },
 };
@@ -378,8 +378,8 @@ function getAllMorgueNoteEvents({ morgueNotes, stash }) {
     }
 
     function addEvent(type, morgue_note, data) {
-      const { turn, branch, level, note } = morgue_note;
-      const event = new MorgueEvent({ type, turn, branch, level, note, data });
+      const { turn, branch, unknown_branch, level, note } = morgue_note;
+      const event = new MorgueEvent({ type, turn, branch, unknown_branch, level, note, data });
       validate_event(event);
       events.push(event);
     }
@@ -399,11 +399,11 @@ function getAllMorgueNoteEvents({ morgueNotes, stash }) {
           // effort way to do this, although it can be wrong
           // http://crawl.chaosforge.org/Okawaru
           find_list_backwards(morgueNotes.slice(0, note_index), (morgue_note) => {
-            const { branch, level } = morgue_note;
+            const { branch, unknown_branch, level } = morgue_note;
             if (branch !== 'Arena') {
               // found most recent non Arena branch
               // mutate event data to this location
-              Object.assign(event, { branch, level });
+              Object.assign(event, { branch, unknown_branch, level });
 
               // console.debug('lookback', { morgue_note, location_data, event });
               return true;
@@ -426,7 +426,44 @@ function getAllMorgueNoteEvents({ morgueNotes, stash }) {
 
   post_process_events(events);
 
-  return { events, eventErrors };
+  // must be last, parsing a note depends on the events of previous notes
+  const known_events = events.filter((event) => event.unknown_branch === undefined);
+  eventErrors.push(...get_unknown_branch_errors({ morgueNotes, events, stash }));
+
+  return { events: known_events, eventErrors };
+}
+
+// a branch missing from `Branch` is usually from a new version
+// we hold back its events because we cannot know if its items are the same for every run of the seed
+// report each one once so it can be added
+function get_unknown_branch_errors({ morgueNotes, events, stash }) {
+  const [{ morgue }] = morgueNotes;
+  const error_map = new Map();
+
+  function add(unknown_branch, morgueNote) {
+    if (unknown_branch !== undefined && !error_map.has(unknown_branch)) {
+      const error = { message: `unknown branch [${unknown_branch}]` };
+      error_map.set(unknown_branch, { error, unknown_branch, morgueNote });
+    }
+  }
+
+  // notes written while inside the branch
+  for (const morgueNote of morgueNotes) {
+    add(morgueNote.unknown_branch, morgueNote);
+  }
+
+  // items from the branch which were identified somewhere else
+  for (const { unknown_branch, turn, location, note } of events) {
+    add(unknown_branch, { morgue, turn, loc: location, note });
+  }
+
+  // the stash uses the full name of the branch, notes use the short name
+  // both need to be added
+  for (const { unknown_branch, line } of stash.unknown_branch_list || []) {
+    add(unknown_branch, { morgue, loc: unknown_branch, note: line });
+  }
+
+  return Array.from(error_map.values());
 }
 
 function visit_obj_fields(obj, visit) {
@@ -453,7 +490,7 @@ function post_process_events(event_list) {
 
     // write location to even backwards compatability
     // we should remove if we update the database schema since branch/level is sufficient
-    event.location = get_location(event.branch, event.level);
+    event.location = get_location(event.branch || event.unknown_branch, event.level);
 
     // remove undefined fields
     visit_obj_fields(event, (obj, field) => {
@@ -527,10 +564,13 @@ function MorgueEvent(field_obj) {
 
 function get_location_data(raw_location) {
   const [rawBranch, level] = raw_location.split(':');
-  const branch = Branch.getBranch(rawBranch);
 
-  const location_data = { branch, level };
-  return location_data;
+  // not an unknown branch, the line is malformed
+  if (!rawBranch) {
+    throw new Error('missing branch');
+  }
+
+  return { ...Branch.parseBranch(rawBranch), level };
 }
 
 function get_location(branch, level) {
