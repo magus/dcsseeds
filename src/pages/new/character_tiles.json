@@ -1,0 +1,657 @@
+{
+  "size": 32,
+  "columns": 16,
+  "rows": 18,
+  "species": {
+    "SP_ARMATAUR": {
+      "shape": "tail",
+      "icon": 0,
+      "base": 1,
+      "hair": 2
+    },
+    "SP_BARACHI": {
+      "shape": "humanoid",
+      "icon": 3,
+      "base": 4
+    },
+    "SP_BASE_DRACONIAN": {
+      "shape": "horned",
+      "icon": 5,
+      "base": 5
+    },
+    "SP_CENTAUR": {
+      "shape": "tail",
+      "icon": 6,
+      "base": 7,
+      "hair": 2
+    },
+    "SP_COGLIN": {
+      "shape": "humanoid",
+      "icon": 8,
+      "base": 9,
+      "hair": 10
+    },
+    "SP_DEEP_DWARF": {
+      "shape": "humanoid",
+      "icon": 11,
+      "base": 12,
+      "beard": 13
+    },
+    "SP_DEEP_ELF": {
+      "shape": "humanoid",
+      "icon": 14,
+      "base": 15,
+      "hair": 16
+    },
+    "SP_DEMIGOD": {
+      "shape": "humanoid",
+      "icon": 17,
+      "base": 18,
+      "hair": 2
+    },
+    "SP_DEMONSPAWN": {
+      "shape": "humanoid",
+      "icon": 19,
+      "base": 20
+    },
+    "SP_DJINNI": {
+      "shape": "tail",
+      "icon": 21,
+      "base": 22,
+      "hair": 23
+    },
+    "SP_FELID": {
+      "shape": "bare",
+      "icon": 24,
+      "base": 24
+    },
+    "SP_FORMICID": {
+      "shape": "humanoid",
+      "icon": 25,
+      "base": 26
+    },
+    "SP_GALE_CENTAUR": {
+      "shape": "tail",
+      "icon": 27,
+      "base": 7,
+      "hair": 28
+    },
+    "SP_GARGOYLE": {
+      "shape": "humanoid",
+      "icon": 29,
+      "base": 30
+    },
+    "SP_GHOUL": {
+      "shape": "humanoid",
+      "icon": 31,
+      "base": 32
+    },
+    "SP_GNOLL": {
+      "shape": "humanoid",
+      "icon": 33,
+      "base": 34
+    },
+    "SP_HALFLING": {
+      "shape": "humanoid",
+      "icon": 35,
+      "base": 36,
+      "hair": 10
+    },
+    "SP_HILL_ORC": {
+      "shape": "humanoid",
+      "icon": 37,
+      "base": 38
+    },
+    "SP_HUMAN": {
+      "shape": "humanoid",
+      "icon": 39,
+      "base": 40,
+      "hair": 2
+    },
+    "SP_KOBOLD": {
+      "shape": "humanoid",
+      "icon": 41,
+      "base": 42
+    },
+    "SP_MERFOLK": {
+      "shape": "tail",
+      "icon": 43,
+      "base": 44,
+      "hair": 45
+    },
+    "SP_METEORAN": {
+      "shape": "humanoid",
+      "icon": 46,
+      "base": 47
+    },
+    "SP_MINOTAUR": {
+      "shape": "horned",
+      "icon": 48,
+      "base": 48
+    },
+    "SP_MOUNTAIN_DWARF": {
+      "shape": "humanoid",
+      "icon": 49,
+      "base": 50,
+      "hair": 51,
+      "beard": 52
+    },
+    "SP_MUMMY": {
+      "shape": "humanoid",
+      "icon": 53,
+      "base": 54
+    },
+    "SP_NAGA": {
+      "shape": "tail",
+      "icon": 55,
+      "base": 56,
+      "hair": 23
+    },
+    "SP_OCTOPODE": {
+      "shape": "octopode",
+      "icon": 57,
+      "base": 57
+    },
+    "SP_OGRE": {
+      "shape": "humanoid",
+      "icon": 58,
+      "base": 59
+    },
+    "SP_ONI": {
+      "shape": "humanoid",
+      "icon": 60,
+      "base": 61,
+      "hair": 2
+    },
+    "SP_PALENTONGA": {
+      "shape": "tail",
+      "icon": 62,
+      "base": 63
+    },
+    "SP_POLTERGEIST": {
+      "shape": "bare",
+      "icon": 64,
+      "base": 64
+    },
+    "SP_REVENANT": {
+      "shape": "humanoid",
+      "icon": 65,
+      "base": 66
+    },
+    "SP_SPRIGGAN": {
+      "shape": "humanoid",
+      "icon": 67,
+      "base": 68,
+      "beard": 69
+    },
+    "SP_TENGU": {
+      "shape": "humanoid",
+      "icon": 70,
+      "base": 71,
+      "hair": 2
+    },
+    "SP_TROLL": {
+      "shape": "humanoid",
+      "icon": 72,
+      "base": 73,
+      "hair": 74
+    },
+    "SP_VAMPIRE": {
+      "shape": "humanoid",
+      "icon": 75,
+      "base": 76,
+      "hair": 77
+    },
+    "SP_VINE_STALKER": {
+      "shape": "humanoid",
+      "icon": 78,
+      "base": 79
+    }
+  },
+  "jobs": {
+    "JOB_ABYSSAL_KNIGHT": {
+      "icon": 84,
+      "outfit": {
+        "legs": 80,
+        "body": 81,
+        "helm": 82,
+        "hand1": 83
+      }
+    },
+    "JOB_AIR_ELEMENTALIST": {
+      "icon": 89,
+      "outfit": {
+        "boots": 85,
+        "body": 86,
+        "hand1": 87,
+        "hand2": 88
+      }
+    },
+    "JOB_ALCHEMIST": {
+      "icon": 92,
+      "outfit": {
+        "boots": 85,
+        "body": 90,
+        "hand1": 87,
+        "hand2": 91
+      }
+    },
+    "JOB_ARCANE_MARKSMAN": {
+      "icon": 96,
+      "outfit": {
+        "boots": 85,
+        "body": 93,
+        "head": 94,
+        "hand1": 95
+      }
+    },
+    "JOB_ARTIFICER": {
+      "icon": 100,
+      "outfit": {
+        "legs": 97,
+        "body": 98,
+        "hand1": 99
+      }
+    },
+    "JOB_ASSASSIN": {
+      "icon": 107,
+      "outfit": {
+        "cloak": 101,
+        "legs": 97,
+        "boots": 102,
+        "body": 103,
+        "gloves": 104,
+        "head": 105,
+        "hand1": 106
+      }
+    },
+    "JOB_BERSERKER": {
+      "icon": 111,
+      "outfit": {
+        "legs": 108,
+        "body": 109,
+        "hand1": 110
+      }
+    },
+    "JOB_BRIGAND": {
+      "icon": 107,
+      "outfit": {
+        "cloak": 101,
+        "legs": 97,
+        "boots": 102,
+        "body": 103,
+        "gloves": 104,
+        "head": 105,
+        "hand1": 106
+      }
+    },
+    "JOB_CHAOS_KNIGHT": {
+      "icon": 116,
+      "outfit": {
+        "legs": 112,
+        "body": 113,
+        "head": 114,
+        "hand1": 115
+      }
+    },
+    "JOB_CINDER_ACOLYTE": {
+      "icon": 120,
+      "outfit": {
+        "boots": 85,
+        "body": 117,
+        "hand1": 118,
+        "hand2": 119
+      }
+    },
+    "JOB_CONJURER": {
+      "icon": 125,
+      "outfit": {
+        "boots": 85,
+        "body": 121,
+        "head": 122,
+        "hand1": 123,
+        "hand2": 124
+      }
+    },
+    "JOB_DELVER": {
+      "icon": 132,
+      "outfit": {
+        "cloak": 126,
+        "legs": 127,
+        "boots": 128,
+        "body": 129,
+        "head": 130,
+        "hand1": 131
+      }
+    },
+    "JOB_EARTH_ELEMENTALIST": {
+      "icon": 135,
+      "outfit": {
+        "boots": 85,
+        "body": 133,
+        "hand1": 87,
+        "hand2": 134
+      }
+    },
+    "JOB_ENCHANTER": {
+      "icon": 138,
+      "outfit": {
+        "boots": 85,
+        "body": 133,
+        "head": 122,
+        "hand1": 136,
+        "hand2": 137
+      }
+    },
+    "JOB_FIGHTER": {
+      "icon": 144,
+      "outfit": {
+        "boots": 139,
+        "legs": 140,
+        "body": 141,
+        "hand1": 142,
+        "hand2": 143
+      }
+    },
+    "JOB_FIRE_ELEMENTALIST": {
+      "icon": 146,
+      "outfit": {
+        "boots": 85,
+        "body": 145,
+        "hand1": 87,
+        "hand2": 124
+      }
+    },
+    "JOB_FORGEWRIGHT": {
+      "icon": 148,
+      "outfit": {
+        "boots": 85,
+        "body": 90,
+        "hand1": 147,
+        "hand2": 91
+      }
+    },
+    "JOB_GLADIATOR": {
+      "icon": 153,
+      "outfit": {
+        "legs": 149,
+        "boots": 139,
+        "body": 150,
+        "helm": 151,
+        "hand1": 152
+      }
+    },
+    "JOB_HEDGE_WIZARD": {
+      "icon": 155,
+      "outfit": {
+        "boots": 85,
+        "body": 154,
+        "head": 122,
+        "hand1": 87,
+        "hand2": 88
+      }
+    },
+    "JOB_HEXSLINGER": {
+      "icon": 160,
+      "outfit": {
+        "cloak": 156,
+        "boots": 85,
+        "body": 157,
+        "head": 158,
+        "hand1": 159
+      }
+    },
+    "JOB_HUNTER": {
+      "icon": 166,
+      "outfit": {
+        "legs": 161,
+        "boots": 162,
+        "body": 163,
+        "head": 164,
+        "hand1": 165
+      }
+    },
+    "JOB_ICE_ELEMENTALIST": {
+      "icon": 168,
+      "outfit": {
+        "boots": 85,
+        "body": 167,
+        "hand1": 87,
+        "hand2": 137
+      }
+    },
+    "JOB_MONK": {
+      "icon": 171,
+      "outfit": {
+        "body": 169,
+        "hand1": 170
+      }
+    },
+    "JOB_MYSTIC": {
+      "icon": 174,
+      "outfit": {
+        "boots": 85,
+        "body": 172,
+        "hand1": 87,
+        "hand2": 173
+      }
+    },
+    "JOB_NECROMANCER": {
+      "icon": 178,
+      "outfit": {
+        "boots": 85,
+        "body": 175,
+        "hand1": 176,
+        "hand2": 177
+      }
+    },
+    "JOB_REAVER": {
+      "icon": 182,
+      "outfit": {
+        "legs": 97,
+        "boots": 162,
+        "body": 179,
+        "hand1": 180,
+        "hand2": 181
+      }
+    },
+    "JOB_SHAPESHIFTER": {
+      "icon": 185,
+      "outfit": {
+        "boots": 85,
+        "body": 183,
+        "hand1": 184,
+        "hand2": 181
+      }
+    },
+    "JOB_SKALD": {
+      "icon": 190,
+      "outfit": {
+        "cloak": 186,
+        "boots": 139,
+        "legs": 149,
+        "body": 187,
+        "gloves": 188,
+        "helm": 151,
+        "hand1": 189
+      }
+    },
+    "JOB_STALKER": {
+      "icon": 192,
+      "outfit": {
+        "cloak": 126,
+        "legs": 127,
+        "boots": 128,
+        "body": 129,
+        "gloves": 191,
+        "head": 130,
+        "hand1": 106,
+        "hand2": 91
+      }
+    },
+    "JOB_SUMMONER": {
+      "icon": 194,
+      "outfit": {
+        "boots": 85,
+        "body": 157,
+        "head": 122,
+        "hand1": 193,
+        "hand2": 134
+      }
+    },
+    "JOB_TRANSMUTER": {
+      "icon": 195,
+      "outfit": {
+        "boots": 85,
+        "body": 183,
+        "hand1": 184,
+        "hand2": 181
+      }
+    },
+    "JOB_VENOM_MAGE": {
+      "icon": 196,
+      "outfit": {
+        "boots": 85,
+        "body": 90,
+        "hand1": 87,
+        "hand2": 91
+      }
+    },
+    "JOB_WANDERER": {
+      "icon": 199,
+      "outfit": {
+        "legs": 197,
+        "boots": 162,
+        "body": 198
+      }
+    },
+    "JOB_WARPER": {
+      "icon": 202,
+      "outfit": {
+        "cloak": 156,
+        "boots": 85,
+        "body": 157,
+        "head": 122,
+        "hand1": 200,
+        "hand2": 201
+      }
+    },
+    "JOB_WIZARD": {
+      "icon": 203,
+      "outfit": {
+        "boots": 85,
+        "body": 154,
+        "head": 122,
+        "hand1": 87,
+        "hand2": 88
+      }
+    }
+  },
+  "floors": [
+    {
+      "name": "acidic_floor",
+      "accent": "122 240 110",
+      "tiles": [204, 205, 206, 207]
+    },
+    {
+      "name": "bog_green",
+      "accent": "110 220 160",
+      "tiles": [208, 209, 210, 211]
+    },
+    {
+      "name": "cobble_blood",
+      "accent": "240 128 118",
+      "tiles": [212, 213, 214, 215]
+    },
+    {
+      "name": "crypt",
+      "accent": "214 205 170",
+      "tiles": [216, 217, 218, 219]
+    },
+    {
+      "name": "crystal_floor",
+      "accent": "100 225 225",
+      "tiles": [220, 221, 222, 223]
+    },
+    {
+      "name": "floor_nerves",
+      "accent": "255 150 90",
+      "tiles": [224, 225, 226, 227]
+    },
+    {
+      "name": "frozen",
+      "accent": "150 190 255",
+      "tiles": [228, 229, 230, 231]
+    },
+    {
+      "name": "lair",
+      "accent": "130 225 110",
+      "tiles": [232, 233, 234, 235]
+    },
+    {
+      "name": "marble_floor",
+      "accent": "190 160 255",
+      "tiles": [236, 237, 238, 239]
+    },
+    {
+      "name": "metal_silver",
+      "accent": "170 195 230",
+      "tiles": [240, 241, 242, 243]
+    },
+    {
+      "name": "mosaic",
+      "accent": "225 205 95",
+      "tiles": [244, 245, 246, 247]
+    },
+    {
+      "name": "moss",
+      "accent": "140 225 120",
+      "tiles": [248, 249, 250, 251]
+    },
+    {
+      "name": "necro_squares",
+      "accent": "120 215 215",
+      "tiles": [252, 253, 254, 255]
+    },
+    {
+      "name": "orc",
+      "accent": "245 160 85",
+      "tiles": [256, 257, 258, 259]
+    },
+    {
+      "name": "pebble_brown",
+      "accent": "225 185 125",
+      "tiles": [260, 261, 262, 263]
+    },
+    {
+      "name": "snake-a",
+      "accent": "120 225 140",
+      "tiles": [264, 265, 266, 267]
+    },
+    {
+      "name": "spider",
+      "accent": "215 165 205",
+      "tiles": [268, 269, 270, 271]
+    },
+    {
+      "name": "sprouting_stone",
+      "accent": "140 220 130",
+      "tiles": [272, 273, 274, 275]
+    },
+    {
+      "name": "swamp",
+      "accent": "240 175 90",
+      "tiles": [276, 277, 278, 279]
+    },
+    {
+      "name": "volcanic_floor",
+      "accent": "255 125 105",
+      "tiles": [280, 281, 282, 283]
+    },
+    {
+      "name": "zot_diamonds",
+      "accent": "150 165 255",
+      "tiles": [284, 285, 286, 287]
+    }
+  ]
+}

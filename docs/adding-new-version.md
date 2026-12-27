@@ -97,6 +97,18 @@ Adding a new version, e.g. `0.35.0` can be done by following the steps below.
 
     Items from a branch missing from `Branch.js` are not saved. The scraper logs `unknown branch [...]` to `dcsseeds_scrapePlayers_errors` and retries the morgue until the branch is added.
 
+1.  Add tiles for new species and jobs to [`scripts/character_tiles.ts`](../scripts/character_tiles.ts) and set `LATEST` to the new version.
+
+    - species are in `SP_RECOMMENDED_*` in [`rltiles/dc-gui.txt`](../crawl-dir/0.35/crawl-ref/source/rltiles/dc-gui.txt)
+    - job outfits are in `tilep_job_default` in [`tilepick-p.cc`](../crawl-dir/0.35/crawl-ref/source/tilepick-p.cc)
+    - if a tile was removed in the new version, prefix it with the last version that has it, e.g. `0.30:player/base/ogre_m`
+
+    This writes the images for `/new`, it fails when a species, job or tile is missing. Requires ImageMagick.
+
+    ```bash
+    pnpm tsx scripts/character_tiles
+    ```
+
 1.  Visit http://localhost:3000/new to validate any new species and/or jobs for the new version.
 
 1.  Visit http://localhost:3000/ and confirm the new unrands are shown in the search list.
