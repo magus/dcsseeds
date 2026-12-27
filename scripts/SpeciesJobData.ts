@@ -109,11 +109,10 @@ async function parse_species_data(version: string) {
     throw new Error(`no species data found for version ${version}`);
   }
 
-  // remove duplicate Draconian species
-  list = uniqBy(list, (s) => s.abbr);
-
-  // remove debug unknown species
-  list = list.filter((s) => s.abbr !== '??');
+  // only keep species you can start as, same as `is_starting_species` in species.cc
+  // removes the Draconian colors (e.g. Red Draconian), you start as SP_BASE_DRACONIAN
+  // also removes the debug unknown species
+  list = list.filter((s) => s.recommended_jobs.length > 0);
 
   // console.debug('parse_species_data', JSON.stringify({ version, list }, null, 2));
 

@@ -195,7 +195,9 @@ function getType(type, version, other) {
   const speciesBackgroundsVersion = speciesBackgrounds[version];
   if (!speciesBackgroundsVersion) throw new Error(`SpeciesBackgrounds missing type [${type}] for version [${version}]`);
 
-  const values = Object.values(speciesBackgroundsVersion);
+  // sort by name, ids can have a different order
+  // e.g. SP_BASE_DRACONIAN is Draconian
+  const values = [...speciesBackgroundsVersion].sort((a, b) => a.name.localeCompare(b.name));
 
   return values.map((data) => {
     const value = data.id;
