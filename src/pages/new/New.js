@@ -1,353 +1,530 @@
 import * as React from 'react';
-import styled from 'styled-components';
-import { AnimateSharedLayout, motion } from 'framer-motion';
-
-import StyledLink from 'src/components/StyledLink';
-import CopyButton from 'src/components/CopyButton';
+import Link from 'next/link';
+import styled, { createGlobalStyle, css, keyframes } from 'styled-components';
+import { ArrowLeft, ChevronDown, Dices } from 'lucide-react';
 
 import Version from 'src/Version';
 
-import { getInitialProps } from './getInitialProps';
+import { FitLabel, get_fit } from './get_fit';
+import { get_background_icon, get_floor, get_species_icon } from './tiles';
+import { useRoll } from './useRoll';
+import { useRollKeys } from './useRollKeys';
+import { FitMark } from './components/FitMark';
+import { Picker } from './components/Picker';
+import { SeedButton } from './components/SeedButton';
+import { Stage } from './components/Stage';
+import {
+  COLOR_TRANSITION,
+  HOVER,
+  LARGE,
+  NARROW,
+  NARROW_SHORT,
+  WIDE,
+  button_reset,
+  pixel_corners,
+  visually_hidden,
+} from './components/styles';
 
 export default function New(props) {
-  const [species, set_species] = React.useState(props.species);
-  const [background, set_background] = React.useState(props.background);
-  const [value, set_value] = React.useState(props.seed);
-  const [version, set_version] = React.useState(props.version);
-  const [locks, set_locks] = React.useState({});
+  const [character, set_character] = React.useState({
+    version: props.version,
+    species: props.species,
+    background: props.background,
+    seed: props.seed,
+  });
+  const [locks, set_locks] = React.useState({ species: false, background: false });
 
-  function handleVersion(version) {
-    const versionSpecies = Version.getSpecies({ version }).map((_) => _.value);
-    // if species not available in version, reset to first species
-    if (!~versionSpecies.indexOf(species)) set_species(versionSpecies[0]);
-
-    const versionBackgrounds = Version.getBackgrounds({ version }).map((_) => _.value);
-    // if background not available in version, reset to first background
-    if (!~versionBackgrounds.indexOf(background)) set_background(versionBackgrounds[0]);
-
-    // finally set version
-    set_version(version);
-  }
-
-  const handleReroll = async () => {
-    const lockedProps = { version };
-    if (locks.species) lockedProps.species = species;
-    if (locks.background) lockedProps.background = background;
-
-    // get new props from rollApi endpoint response
-    const newProps = await getInitialProps(lockedProps);
-
-    // set new props in local state
-    set_value(newProps.seed);
-    if (!locks.species) set_species(newProps.species);
-    if (!locks.background) set_background(newProps.background);
-  };
-
-  function handleLockChange(type) {
-    return (locked) => {
-      set_locks((_) => {
-        const newLocks = { ..._ };
-        newLocks[type] = locked;
-        return newLocks;
-      });
-    };
-  }
-
-  const speciesOptions = Version.getSpecies({ version, background }).map((sp) => {
-    const species = sp.value;
-    const speciesVersion = Version.Recommended.Species[version];
-    if (!speciesVersion) throw new Error(`Version.Recommended.Species missing version [${version}]`);
-    const speciesVersionBackground = speciesVersion[background];
-    if (!speciesVersionBackground)
-      throw new Error(`Version.Recommended.Species missing version [${version}] for background [${background}]`);
-
-    const backgroundVersion = Version.Recommended.Backgrounds[version];
-    if (!backgroundVersion) throw new Error(`Version.Recommended.Backgrounds missing version [${version}]`);
-    const backgroundVersionSpecies = backgroundVersion[species];
-    if (!backgroundVersionSpecies)
-      throw new Error(`Version.Recommended.Backgrounds missing version [${version}] for species [${species}]`);
-
-    const recommendedSpecies = !!speciesVersionBackground[species];
-    const recommendedBackground = !!backgroundVersionSpecies[background];
-
-    let tier;
-    if (recommendedSpecies && recommendedBackground) {
-      tier = 0;
-    } else if (recommendedSpecies || recommendedBackground) {
-      tier = 1;
-    } else {
-      tier = 2;
-    }
-
-    return {
-      value: sp.value,
-      name: sp.name,
-      tier,
-      disabled: sp.banned,
-    };
+  const { roll, preview, error } = useRoll({
+    character,
+    locks,
+    onChange: update,
   });
 
-  const backgroundsOptions = Version.getBackgrounds({ version, species }).map((bg) => {
-    const background = bg.value;
-    const speciesVersion = Version.Recommended.Species[version];
-    if (!speciesVersion) throw new Error(`Version.Recommended.Species missing version [${version}]`);
-    const speciesVersionBackground = speciesVersion[background];
-    if (!speciesVersionBackground)
-      throw new Error(`Version.Recommended.Species missing version [${version}] for background [${background}]`);
+  useRollKeys(roll);
 
-    const backgroundVersion = Version.Recommended.Backgrounds[version];
-    if (!backgroundVersion) throw new Error(`Version.Recommended.Backgrounds missing version [${version}]`);
-    const backgroundVersionSpecies = backgroundVersion[species];
-    if (!backgroundVersionSpecies)
-      throw new Error(`Version.Recommended.Backgrounds missing version [${version}] for species [${species}]`);
+  function update(changes) {
+    set_character((_) => ({ ..._, ...changes }));
+  }
 
-    const recommendedSpecies = !!speciesVersionBackground[species];
-    const recommendedBackground = !!backgroundVersionSpecies[background];
+  function update_locks(changes) {
+    set_locks((_) => ({ ..._, ...changes }));
+  }
 
-    // console.debug({ species, background, recommendedBackground, recommendedSpecies });
+  function handle_version(event) {
+    update(change_version(character, event.target.value));
+  }
 
-    let tier;
-    if (recommendedSpecies && recommendedBackground) {
-      tier = 0;
-    } else if (recommendedBackground || recommendedSpecies) {
-      tier = 1;
-    } else {
-      tier = 2;
-    }
+  const { version, seed } = character;
+  const rolling = !!preview;
+  const { species, background } = preview || character;
 
-    return {
-      value: bg.value,
-      name: bg.name,
-      tier,
-      disabled: bg.banned,
-    };
-  });
+  const species_options = Version.getSpecies({ version, background }).map((option) => ({
+    ...option,
+    icon: get_species_icon(option.value),
+    fit: get_fit({ version, background, species: option.value }),
+  }));
+
+  const background_options = Version.getBackgrounds({ version, species }).map((option) => ({
+    ...option,
+    icon: get_background_icon(option.value),
+    fit: get_fit({ version, species, background: option.value }),
+  }));
+
+  const species_name = get_option_name(species_options, species);
+  const background_name = get_option_name(background_options, background);
+  const fit = get_fit({ version, species, background });
 
   return (
-    <Container>
-      <FlexColumns>
-        <StyledLink href="/">Back to Home</StyledLink>
-        <button onClick={handleReroll}> Reroll</button>
-        <Instructions>Here, have this random seed.</Instructions>
+    <Page style={{ '--accent': `rgb(${get_floor(seed).accent})` }}>
+      <PageBackground />
 
-        <CopyButton tooltip copy={value} title="Click to copy seed" copyMessage="Seed copied!">
-          <SeedDisplay>{value}</SeedDisplay>
-        </CopyButton>
+      <TopBar>
+        <Link href="/" passHref>
+          <HomeLink>
+            <ArrowLeft size={18} aria-hidden />
+            Search items
+          </HomeLink>
+        </Link>
+      </TopBar>
 
-        <Select title="Version" onChange={handleVersion} options={VERSION_CHOICES} selected={version} />
+      <Main>
+        <Hero>
+          <StageArea>
+            <Stage species={species} background={background} seed={seed} rolling={rolling} />
+          </StageArea>
 
-        <Select
+          <Summary>
+            <Name>
+              <span>{species_name}</span> <span>{background_name}</span>
+            </Name>
+
+            <FitText>
+              <FitMark fit={fit} />
+              {FitLabel[fit]}
+            </FitText>
+          </Summary>
+
+          <Actions>
+            <SeedHeader>
+              <SeedCaption>{error ? ROLL_ERROR : 'Here, have this random seed.'}</SeedCaption>
+
+              <VersionField>
+                <VersionSelect aria-label="Version" value={version} onChange={handle_version} disabled={rolling}>
+                  {VERSION_CHOICES.map(({ value, name }) => (
+                    <option key={value} value={value}>
+                      v{name}
+                    </option>
+                  ))}
+                </VersionSelect>
+                <ChevronDown size={16} aria-hidden />
+              </VersionField>
+            </SeedHeader>
+
+            <ButtonRow>
+              <SeedButton seed={seed} />
+              <RollButton type="button" aria-keyshortcuts="r Enter Space" onClick={roll} aria-disabled={rolling}>
+                <RollIcon size={22} strokeWidth={2.5} aria-hidden $rolling={rolling} />
+                Reroll
+              </RollButton>
+            </ButtonRow>
+          </Actions>
+        </Hero>
+
+        <SpeciesPicker
           title="Species"
-          animated
-          onChange={set_species}
-          options={speciesOptions}
+          name="species"
+          options={species_options}
           selected={species}
-          onLock={handleLockChange('species')}
-          locked={!!locks.species}
+          onChange={(value) => update({ species: value })}
+          locked={locks.species}
+          onLock={(locked) => update_locks({ species: locked })}
+          rolling={rolling}
         />
 
-        <Select
+        <BackgroundPicker
           title="Background"
-          animated
-          onChange={set_background}
-          options={backgroundsOptions}
+          name="background"
+          options={background_options}
           selected={background}
-          onLock={handleLockChange('background')}
-          locked={!!locks.background}
+          onChange={(value) => update({ background: value })}
+          locked={locks.background}
+          onLock={(locked) => update_locks({ background: locked })}
+          rolling={rolling}
         />
-      </FlexColumns>
-    </Container>
+      </Main>
+
+      {/* only read out the character it lands on, not every one that flashes by */}
+      <Announcement role="status">
+        {rolling ? '' : error ? ROLL_ERROR : `${species_name} ${background_name}`}
+      </Announcement>
+    </Page>
   );
 }
 
-function Lock(props) {
-  function handleCheckboxChange(event) {
-    const { checked } = event.target;
-    props.onChange(checked);
+function get_option_name(options, value) {
+  return options.find((option) => option.value === value).name;
+}
+
+// keep the species and background when they exist in the other version and are allowed together
+function change_version(character, version) {
+  const species_list = Version.getSpecies({ version });
+  const species = (species_list.find((_) => _.value === character.species) || species_list[0]).value;
+
+  const background_list = Version.getBackgrounds({ version, species }).filter((_) => !_.banned);
+  const background = (background_list.find((_) => _.value === character.background) || background_list[0]).value;
+
+  return { version, species, background };
+}
+
+const ROLL_ERROR = 'That roll failed, try again.';
+
+// newest first
+const VERSION_CHOICES = Object.keys(Version.Enum)
+  .map((version) => ({ value: version, name: Version.get_name(version) }))
+  .reverse();
+
+// The page is a dark dungeon in both light and dark mode
+// `@property` tells the browser that `--accent` is a color, it cannot transition without it
+const PageBackground = createGlobalStyle`
+  @property --accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #fff;
   }
 
-  return (
-    <LockContainer title={props.locked ? 'Locked' : 'Unlocked'}>
-      <LockContent>
-        {props.locked ? '🔒' : '🔓'}
-        <LockInput type="checkbox" onChange={handleCheckboxChange} />
-      </LockContent>
-    </LockContainer>
-  );
-}
+  html,
+  body {
+    background: #000;
+    color-scheme: dark;
+  }
+`;
 
-function Select({ title, animated, locked, onLock, selected, onChange, options }) {
-  return (
-    <AnimateSharedLayout>
-      <SelectContainer>
-        <GroupTitle>
-          {title} {onLock && <Lock onChange={onLock} locked={locked} />}
-        </GroupTitle>
+const Page = styled.div`
+  --pixel: 6;
 
-        <SelectOptions>
-          {options.map(({ value, name, tier, disabled }) => {
-            const isSelected = selected === value;
-
-            if (locked && !isSelected) return null;
-
-            function handleClick() {
-              onChange(value);
-            }
-
-            return (
-              <SelectOption key={value} {...{ isSelected, disabled, tier }} onClick={handleClick}>
-                {name || value}
-                {isSelected && <SelectedBox layoutId={animated ? 'selected' : undefined} />}
-              </SelectOption>
-            );
-          })}
-        </SelectOptions>
-      </SelectContainer>
-    </AnimateSharedLayout>
-  );
-}
-
-const SelectContainer = styled.div`
-  margin: 16px 0;
+  position: relative;
   display: flex;
   flex-direction: column;
-`;
-
-const GroupTitle = styled.div`
-  margin: 8px 0 4px 0;
-  font-weight: 400;
-  font-size: 20px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const SelectOptions = styled.div`
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-`;
-
-const SelectedBox = styled(motion.div)`
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  border: 4px solid var(--text-color);
-  border-radius: 0.25rem;
-`;
-const SelectOption = styled.button`
-  position: relative;
-  margin: 0 8px 8px 0;
-  border: 1px solid rgba(var(--gray-color-rgb), 0.4);
-
-  ${({ tier }) =>
-    tier === 0 &&
-    `
-    color: #059669;
-    border: 1px solid rgba(var(--gray-color-rgb), 0.4);
-  `}
-
-  ${({ tier }) =>
-    tier === 1 &&
-    `
-    color: #A7F3D0;
-    border: 1px solid rgba(var(--gray-color-rgb), 0.4);
-  `}
-
-  ${({ tier, isSelected }) =>
-    tier === 2 &&
-    !isSelected &&
-    `
-    color: rgba(var(--gray-color-rgb), 0.4);
-  `}
-
-  ${({ disabled }) =>
-    disabled &&
-    `
-    color: #F87171;
-  `}
-
-  ${({ isSelected }) =>
-    !isSelected
-      ? `
-    background: transparent;
-    opacity: 0.4;
-  `
-      : `
-  `}
-`;
-
-const Container = styled.div`
-  max-width: 640px;
   min-height: 100%;
-  margin: 0 auto;
-  padding: 24px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  /* everything with the accent color changes together, do not add transitions to those elements */
+  transition: --accent ${COLOR_TRANSITION};
 
+  @media (max-height: 760px), (max-width: 1199px) {
+    --pixel: 5;
+  }
+
+  ${LARGE} {
+    --pixel: 8;
+  }
+
+  ${NARROW} {
+    --pixel: 4;
+    /* space for the actions at the bottom of the screen */
+    padding-bottom: calc(102px + env(safe-area-inset-bottom));
+  }
+
+  ${NARROW_SHORT} {
+    --pixel: 3;
+  }
+`;
+
+const TopBar = styled.header`
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 var(--spacer-3);
+  font-size: 15px;
+  font-weight: 600;
+
+  ${NARROW} {
+    height: 40px;
+    padding: 0 var(--spacer-2);
+  }
+
+  ${NARROW_SHORT} {
+    height: 32px;
+  }
+`;
+
+const HomeLink = styled.a`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+
+  &,
+  &:visited {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  &:hover {
+    color: #fff;
+  }
+`;
+
+const VersionField = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+
+  svg {
+    position: absolute;
+    right: 8px;
+    pointer-events: none;
+  }
+`;
+
+const VersionSelect = styled.select`
+  ${pixel_corners('2px')}
+
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 0;
+  background: rgba(38, 38, 42, 0.88);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  appearance: none;
+
+  ${HOVER} {
+    &:hover {
+      background: rgba(62, 62, 68, 0.92);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+`;
+
+const Main = styled.main`
+  flex: 1;
+  display: grid;
+  gap: var(--spacer-3) var(--spacer-4);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--spacer-3) var(--spacer-4);
+
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'hero hero'
+    'species background';
+  align-content: start;
+
+  ${WIDE} {
+    column-gap: clamp(16px, calc(10vw - 88px), 56px);
+    grid-template-columns: minmax(0, 1fr) clamp(264px, 25vw, 340px) minmax(0, 1fr);
+    grid-template-areas: 'species hero background';
+    align-content: center;
+    align-items: center;
+  }
+
+  ${LARGE} {
+    max-width: 1760px;
+    grid-template-columns: minmax(0, 1fr) 400px minmax(0, 1fr);
+  }
+
+  ${NARROW} {
+    gap: var(--spacer-1);
+    padding: 0 var(--spacer-1) var(--spacer-1);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'hero'
+      'species'
+      'background';
+  }
+
+  ${NARROW_SHORT} {
+    gap: 4px;
+    padding-bottom: 0;
+  }
+`;
+
+const SpeciesPicker = styled(Picker)`
+  grid-area: species;
+  position: relative;
+`;
+
+const BackgroundPicker = styled(Picker)`
+  grid-area: background;
+  position: relative;
+`;
+
+const Hero = styled.section`
+  grid-area: hero;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 300px;
+  align-items: center;
+  gap: var(--spacer-3);
+
+  ${WIDE} {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  ${NARROW} {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacer-1);
+  }
+`;
+
+const StageArea = styled.div`
   display: flex;
   justify-content: center;
+`;
+
+const Summary = styled.div`
+  position: relative;
+
+  ${WIDE} {
+    text-align: center;
+  }
+`;
+
+const Name = styled.h1`
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  /* readable on top of the floor, one hard edge like the tiles */
+  text-shadow: 0 3px 0 #000;
+
+  span {
+    display: block;
+  }
+`;
+
+const FitText = styled.div`
+  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  text-shadow: 0 2px 0 #000;
 `;
 
-const Instructions = styled.div`
-  text-align: center;
-  margin: 32px 0;
-  font-size: 24px;
-`;
-
-const FlexColumns = styled.div`
+const Actions = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
+  gap: var(--spacer-1);
+
+  ${NARROW} {
+    position: fixed;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: 6px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: #000;
+  }
+`;
+
+const SeedHeader = styled.div`
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 `;
 
-const LockContainer = styled.div`
-  padding: 8px;
-`;
-
-const LockContent = styled.div`
-  position: relative;
-  line-height: 24px;
-  font-size: 24px;
-`;
-
-const LockInput = styled.input`
-  cursor: pointer;
-  opacity: 0;
-  position: absolute;
-  top: 0;
-  left: 0;
+const SeedCaption = styled.p`
   margin: 0;
-  width: 24px;
-  height: 24px;
+  font-size: clamp(13px, 1.1vw, 14px);
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 2px 0 #000;
 `;
 
-const SeedDisplay = styled.div`
-  font-size: 24px;
-  width: 100%;
-  text-align: center;
+const ButtonRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+
+  ${NARROW} {
+    flex-direction: row;
+  }
 `;
 
-// <Select> options
-const VERSION_CHOICES = [
-  // { value: Version.v30, name: '0.30' },
-  // { value: Version.v29, name: '0.29' },
-  // { value: Version.v28, name: '0.28' },
-  // { value: Version.v27, name: '0.27' },
-  // { value: Version.v26, name: '0.26' },
-  // { value: Version.v25, name: '0.25' },
-  // { value: Version.v24, name: '0.24' },
-];
+const RollButton = styled.button`
+  ${button_reset}
+  ${pixel_corners('4px')}
 
-// generate version options from version metadata
-for (const version of Object.keys(Version.Enum)) {
-  const metadata = Version.get_metadata(version);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--accent);
+  /* light on top of the accent color, so the color still changes while the mouse is on the button */
+  box-shadow: inset 0 0 0 28px rgba(255, 255, 255, 0);
+  color: #000;
+  font-size: 18px;
+  font-weight: 800;
+  transition: box-shadow ${COLOR_TRANSITION};
 
-  const value = version;
-  const name = metadata.Name;
+  ${HOVER} {
+    &:hover {
+      box-shadow: inset 0 0 0 28px rgba(255, 255, 255, 0.4);
+    }
+  }
 
-  VERSION_CHOICES.push({ value, name });
-}
+  &:active {
+    transform: translateY(2px);
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 28px rgba(255, 255, 255, 0.4);
+    outline: 2px solid #000;
+    outline-offset: -6px;
+  }
+
+  ${NARROW} {
+    gap: 8px;
+    height: 48px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+
+  @media (max-width: 359px) {
+    svg {
+      display: none;
+    }
+  }
+`;
+
+const tumble = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
+const RollIcon = styled(Dices)`
+  ${({ $rolling }) =>
+    $rolling &&
+    css`
+      @media (prefers-reduced-motion: no-preference) {
+        animation: ${tumble} 400ms steps(8) infinite;
+      }
+    `}
+`;
+
+const Announcement = styled.div`
+  ${visually_hidden}
+`;

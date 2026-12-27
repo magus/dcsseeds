@@ -202,6 +202,7 @@ function getType(type, version, other) {
   return values.map((data) => {
     const value = data.id;
     const name = data.name;
+    const abbr = data.abbr;
 
     let banned;
 
@@ -218,7 +219,7 @@ function getType(type, version, other) {
       }
     }
 
-    return { value, name, banned };
+    return { value, name, abbr, banned };
   });
 }
 
